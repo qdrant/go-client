@@ -46,7 +46,8 @@ type Config struct {
 	TLSConfig *tls.Config
 	// Additional gRPC options to use for the connection.
 	GrpcOptions []grpc.DialOption
-	// Whether to check compatibility between server's version and client's. Defaults to false.
+	// Whether to skip the client-server version compatibility check performed when the client is created.
+	// Defaults to false, i.e. the check runs and logs a warning on version mismatch.
 	SkipCompatibilityCheck bool
 	// PoolSize specifies the number of connections to create.
 	// If 0, the default of 3 will be used.
