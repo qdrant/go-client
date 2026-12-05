@@ -524,7 +524,7 @@ func (v *VectorOutput) GetMultiVector() *MultiDenseVector {
 	// Check deprecated data field first
 	if data := v.GetData(); len(data) > 0 {
 		vectorsCount := v.GetVectorsCount()
-		if vectorsCount == 0 {
+		if vectorsCount == 0 || len(data)%int(vectorsCount) != 0 {
 			return nil
 		}
 
