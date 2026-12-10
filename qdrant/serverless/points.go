@@ -48,6 +48,12 @@ func (c *Client) Count(ctx context.Context, request *qdrant.CountPoints) (uint64
 	return c.points.Count(ctx, request)
 }
 
+// Counts the points for each value of a payload field, among the points that match a filter.
+// The field needs a payload index that supports exact match (keyword, integer with lookup, uuid or bool).
+func (c *Client) Facet(ctx context.Context, request *qdrant.FacetCounts) ([]*qdrant.FacetHit, error) {
+	return c.points.Facet(ctx, request)
+}
+
 // Inserts or overwrites points.
 func (c *Client) Upsert(ctx context.Context, request *qdrant.UpsertPoints) (*qdrant.UpdateResult, error) {
 	return c.points.Upsert(ctx, request)
