@@ -204,6 +204,23 @@ func TestServerlessPoints(t *testing.T) {
 	})
 
 	eventually(func() bool {
+		hits, err := client.Facet(ctx, &qdrant.FacetCounts{
+			CollectionName: name,
+			Key:            "color",
+			Exact:          qdrant.PtrOf(true),
+		})
+		if err != nil || len(hits) != 2 {
+			return false
+		}
+		for _, hit := range hits {
+			if hit.GetCount() != 1 {
+				return false
+			}
+		}
+		return true
+	})
+
+	eventually(func() bool {
 		hits, err := client.Query(ctx, &qdrant.QueryPoints{
 			CollectionName: name,
 			Query:          qdrant.NewQuery(1, 0, 0, 0),

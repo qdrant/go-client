@@ -98,4 +98,15 @@ func upsertAndQuery(ctx context.Context, client *serverless.Client, collectionNa
 		log.Fatalf("could not query points: %v", err)
 	}
 	log.Printf("Query results: %v", points)
+
+	// Number of points per color, using the keyword index of "color".
+	hits, err := client.Facet(ctx, &qdrant.FacetCounts{
+		CollectionName: collectionName,
+		Key:            "color",
+		Limit:          qdrant.PtrOf(uint64(10)),
+	})
+	if err != nil {
+		log.Fatalf("could not facet points: %v", err)
+	}
+	log.Printf("Facet results: %v", hits)
 }
