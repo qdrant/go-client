@@ -69,11 +69,10 @@ func (rc *RetryConfig) retryInterceptor() grpc.UnaryClientInterceptor {
 			if attempt == rc.MaxRetries || !isRetryable(err) {
 				return err
 			}
-			serverWait := retryAfter(err, trailer)
-			if deadline, ok := ctx.Deadline(); ok && time.Until(deadline) < serverWait {
+			backoff := max(rc.backoffDuration(attempt), retryAfter(err, trailer))
+			if deadline, ok := ctx.Deadline(); ok && time.Until(deadline) < backoff {
 				return err
 			}
-			backoff := max(rc.backoffDuration(attempt), serverWait)
 			timer := time.NewTimer(backoff)
 			select {
 			case <-ctx.Done():
