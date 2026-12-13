@@ -2,6 +2,7 @@ package serverless
 
 import (
 	"context"
+	"errors"
 	"sync/atomic"
 
 	"github.com/qdrant/go-client/qdrant"
@@ -22,6 +23,9 @@ type Client struct {
 // NewClient creates a client from a [qdrant.Config]. It always connects over TLS on port 443,
 // ignoring Port and UseTLS, and skips the server version check.
 func NewClient(config *qdrant.Config) (*Client, error) {
+	if config == nil {
+		return nil, errors.New("qdrant: config must not be nil")
+	}
 	cfgCopy := *config
 	cfgCopy.Port = grpcPort
 	cfgCopy.UseTLS = true
