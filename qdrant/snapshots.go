@@ -6,7 +6,8 @@ import (
 
 // Creates a snapshot of a specific collection.
 // Snapshots are read-only copies of the collection data, which can be used for backup and restore purposes.
-// The snapshot is created asynchronously and does not block the collection usage.
+// The call waits for the snapshot, and the collection stays usable meanwhile.
+// To create it in the background, call GetSnapshotsClient().Create with Wait set to false.
 //
 // Parameters:
 //   - ctx: The context for the request
@@ -53,6 +54,9 @@ func (c *Client) ListSnapshots(ctx context.Context, collection string) ([]*Snaps
 //
 // Returns:
 //   - error: Any error encountered while deleting the snapshot
+//
+// The call waits until the snapshot is deleted. To delete it in the background,
+// call GetSnapshotsClient().Delete with Wait set to false.
 func (c *Client) DeleteSnapshot(ctx context.Context, collection string, snapshot string) error {
 	_, err := c.GetSnapshotsClient().Delete(ctx, &DeleteSnapshotRequest{
 		CollectionName: collection,
@@ -66,6 +70,8 @@ func (c *Client) DeleteSnapshot(ctx context.Context, collection string, snapshot
 
 // Creates a snapshot of the entire storage, including all collections.
 // This operation is useful for creating full backups of the Qdrant instance.
+// The call waits until the snapshot is created. To create it in the background,
+// call GetSnapshotsClient().CreateFull with Wait set to false.
 //
 // Parameters:
 //   - ctx: The context for the request
@@ -105,6 +111,9 @@ func (c *Client) ListFullSnapshots(ctx context.Context) ([]*SnapshotDescription,
 //
 // Returns:
 //   - error: Any error encountered while deleting the full snapshot
+//
+// The call waits until the snapshot is deleted. To delete it in the background,
+// call GetSnapshotsClient().DeleteFull with Wait set to false.
 func (c *Client) DeleteFullSnapshot(ctx context.Context, snapshot string) error {
 	_, err := c.GetSnapshotsClient().DeleteFull(ctx, &DeleteFullSnapshotRequest{
 		SnapshotName: snapshot,
