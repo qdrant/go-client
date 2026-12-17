@@ -27,6 +27,7 @@ type PointId struct {
 	unknownFields protoimpl.UnknownFields
 
 	// Types that are assignable to PointIdOptions:
+	//
 	//	*PointId_Num
 	//	*PointId_Uuid
 	PointIdOptions isPointId_PointIdOptions `protobuf_oneof:"point_id_options"`
@@ -294,6 +295,7 @@ type Condition struct {
 	unknownFields protoimpl.UnknownFields
 
 	// Types that are assignable to ConditionOneOf:
+	//
 	//	*Condition_Field
 	//	*Condition_IsEmpty
 	//	*Condition_HasId
@@ -888,6 +890,7 @@ type Match struct {
 	unknownFields protoimpl.UnknownFields
 
 	// Types that are assignable to MatchValue:
+	//
 	//	*Match_Keyword
 	//	*Match_Integer
 	//	*Match_Boolean

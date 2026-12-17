@@ -218,6 +218,93 @@ func TestPointsClient(t *testing.T) {
 		require.InDelta(t, 2, res[0].GetScore(), 1e-6)
 	})
 
+	t.Run("QueryDBSF", func(t *testing.T) {
+		res, err := client.Query(ctx, &qdrant.QueryPoints{
+			CollectionName: collectionName,
+			Prefetch: []*qdrant.PrefetchQuery{
+				{Query: qdrant.NewQuery(0.1, 0.2, 0.3, 0.4)},
+				{Query: qdrant.NewQuery(0.4, 0.3, 0.2, 0.1)},
+			},
+			Query: qdrant.NewQueryDBSF(&qdrant.Dbsf{
+				Weights: []float32{1, 2},
+			}),
+		})
+		require.NoError(t, err)
+		require.Len(t, res, 1)
+	})
+
+	t.Run("QueryWithPrefetchScores", func(t *testing.T) {
+		direct, err := client.Query(ctx, &qdrant.QueryPoints{
+			CollectionName: collectionName,
+			Query:          qdrant.NewQuery(0.1, 0.2, 0.3, 0.4),
+		})
+		require.NoError(t, err)
+		require.Len(t, direct, 1)
+
+		res, err := client.Query(ctx, &qdrant.QueryPoints{
+			CollectionName: collectionName,
+			Prefetch: []*qdrant.PrefetchQuery{
+				{Query: qdrant.NewQuery(0.1, 0.2, 0.3, 0.4)},
+			},
+			Query:              qdrant.NewQueryFusion(qdrant.Fusion_RRF),
+			WithPrefetchScores: qdrant.NewWithPrefetchScores(true),
+		})
+		require.NoError(t, err)
+		require.Len(t, res, 1)
+		require.Len(t, res[0].GetPrefetch(), 1)
+		// The prefetch score is the score before fusion, i.e. the plain query score.
+		require.InDelta(t, direct[0].GetScore(), res[0].GetPrefetch()[0].GetScore(), 1e-6)
+
+		// Disabled: no prefetch results.
+		res, err = client.Query(ctx, &qdrant.QueryPoints{
+			CollectionName: collectionName,
+			Prefetch: []*qdrant.PrefetchQuery{
+				{Query: qdrant.NewQuery(0.1, 0.2, 0.3, 0.4)},
+			},
+			Query:              qdrant.NewQueryFusion(qdrant.Fusion_RRF),
+			WithPrefetchScores: qdrant.NewWithPrefetchScores(false),
+		})
+		require.NoError(t, err)
+		require.Len(t, res, 1)
+		require.Empty(t, res[0].GetPrefetch())
+	})
+
+	t.Run("QueryBatchOnErrorFailQuery", func(t *testing.T) {
+		missingID := qdrant.NewIDNum(424242)
+		queries := []*qdrant.QueryPoints{
+			{
+				CollectionName: collectionName,
+				Query:          qdrant.NewQuery(0.1, 0.2, 0.3, 0.4),
+			},
+			{
+				CollectionName: collectionName,
+				Query: qdrant.NewQueryRecommend(&qdrant.RecommendInput{
+					Positive: []*qdrant.VectorInput{qdrant.NewVectorInputID(missingID)},
+				}),
+			},
+		}
+
+		// Default (FailBatch): one bad query fails the whole batch.
+		_, err := client.QueryBatch(ctx, &qdrant.QueryBatchPoints{
+			CollectionName: collectionName,
+			QueryPoints:    queries,
+		})
+		require.Error(t, err)
+
+		res, err := client.QueryBatch(ctx, &qdrant.QueryBatchPoints{
+			CollectionName: collectionName,
+			QueryPoints:    queries,
+			OnError:        qdrant.BatchErrorMode_FailQuery.Enum(),
+		})
+		require.NoError(t, err)
+		require.Len(t, res, 2)
+		require.Nil(t, res[0].GetError())
+		require.Len(t, res[0].GetResult(), 1)
+		require.NotNil(t, res[1].GetError())
+		require.Equal(t, qdrant.QueryBatchErrorCode_PointNotFound, res[1].GetError().GetCode())
+		require.Equal(t, missingID.GetNum(), res[1].GetError().GetPointId().GetNum())
+	})
+
 	t.Run("Facet", func(t *testing.T) {
 		res, err := client.Facet(ctx, &qdrant.FacetCounts{
 			CollectionName: collectionName,

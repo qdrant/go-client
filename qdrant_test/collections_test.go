@@ -90,6 +90,43 @@ func TestCollectionsClient(t *testing.T) {
 		require.Equal(t, threshold, collInfo.GetConfig().GetOptimizerConfig().GetIndexingThreshold())
 	})
 
+	t.Run("CreateCollectionWithIndexingAndRescoring", func(t *testing.T) {
+		name := collectionName + "_indexing_rescoring"
+		err := client.CreateCollection(ctx, &qdrant.CreateCollection{
+			CollectionName: name,
+			VectorsConfig: qdrant.NewVectorsConfig(&qdrant.VectorParams{
+				Size:     vectorSize,
+				Distance: distance,
+			}),
+			HnswConfig: &qdrant.HnswConfigDiff{
+				IndexingAlgorithm: qdrant.IndexingAlgorithm_IndexingAlgorithmHnsw.Enum(),
+				IndexingEffort:    qdrant.IndexingEffort_IndexingEffortHigh.Enum(),
+			},
+			RescoringStrategy: qdrant.RescoringStrategy_RescoringBySegment.Enum(),
+		})
+		require.NoError(t, err)
+		t.Cleanup(func() {
+			_ = client.DeleteCollection(ctx, name)
+		})
+
+		collInfo, err := client.GetCollectionInfo(ctx, name)
+		require.NoError(t, err)
+		hnsw := collInfo.GetConfig().GetHnswConfig()
+		require.Equal(t, qdrant.IndexingAlgorithm_IndexingAlgorithmHnsw, hnsw.GetIndexingAlgorithm())
+		require.Equal(t, qdrant.IndexingEffort_IndexingEffortHigh, hnsw.GetIndexingEffort())
+		require.Equal(t, qdrant.RescoringStrategy_RescoringBySegment, collInfo.GetConfig().GetRescoringStrategy())
+
+		err = client.UpdateCollection(ctx, &qdrant.UpdateCollection{
+			CollectionName:    name,
+			RescoringStrategy: qdrant.RescoringStrategy_RescoringByShard.Enum(),
+		})
+		require.NoError(t, err)
+
+		collInfo, err = client.GetCollectionInfo(ctx, name)
+		require.NoError(t, err)
+		require.Equal(t, qdrant.RescoringStrategy_RescoringByShard, collInfo.GetConfig().GetRescoringStrategy())
+	})
+
 	t.Run("CreateCollectionWithIdTracker", func(t *testing.T) {
 		name := collectionName + "_id_tracker"
 		err := client.CreateCollection(ctx, &qdrant.CreateCollection{

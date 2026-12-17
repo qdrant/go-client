@@ -140,6 +140,7 @@ type Value struct {
 	// The kind of value.
 	//
 	// Types that are assignable to Kind:
+	//
 	//	*Value_NullValue
 	//	*Value_DoubleValue
 	//	*Value_IntegerValue
