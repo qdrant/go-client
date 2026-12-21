@@ -71,7 +71,10 @@ func (c *Client) DeleteSnapshot(ctx context.Context, request *DeleteSnapshotRequ
 // Returns:
 //   - *SnapshotDescription: Description of the created full snapshot. Nil if Wait is false.
 //   - error: Any error encountered during the full snapshot creation
-func (c *Client) CreateFullSnapshot(ctx context.Context, request *CreateFullSnapshotRequest) (*SnapshotDescription, error) {
+func (c *Client) CreateFullSnapshot(
+	ctx context.Context,
+	request *CreateFullSnapshotRequest,
+) (*SnapshotDescription, error) {
 	resp, err := c.GetSnapshotsClient().CreateFull(ctx, request)
 	if err != nil {
 		return nil, newQdrantErr(err, "CreateFullSnapshot")
