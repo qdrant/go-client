@@ -3,6 +3,7 @@ package qdrant_test
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/qdrant/go-client/qdrant"
 	"github.com/stretchr/testify/require"
@@ -66,6 +67,34 @@ func TestSnapshotsClient(t *testing.T) {
 
 		err = client.DeleteSnapshot(ctx, collectionName, snapshots[0].GetName())
 		require.NoError(t, err)
+	})
+
+	t.Run("CreateAndDeleteSnapshotNoWait", func(t *testing.T) {
+		resp, err := client.GetSnapshotsClient().Create(ctx, &qdrant.CreateSnapshotRequest{
+			CollectionName: collectionName,
+			Wait:           qdrant.PtrOf(false),
+		})
+		require.NoError(t, err)
+		// Without waiting, the response has no snapshot description.
+		require.Nil(t, resp.GetSnapshotDescription())
+
+		var snapshots []*qdrant.SnapshotDescription
+		require.Eventually(t, func() bool {
+			snapshots, err = client.ListSnapshots(ctx, collectionName)
+			return err == nil && len(snapshots) > 0
+		}, 10*time.Second, 100*time.Millisecond)
+
+		_, err = client.GetSnapshotsClient().Delete(ctx, &qdrant.DeleteSnapshotRequest{
+			CollectionName: collectionName,
+			SnapshotName:   snapshots[0].GetName(),
+			Wait:           qdrant.PtrOf(false),
+		})
+		require.NoError(t, err)
+
+		require.Eventually(t, func() bool {
+			snapshots, err = client.ListSnapshots(ctx, collectionName)
+			return err == nil && len(snapshots) == 0
+		}, 10*time.Second, 100*time.Millisecond)
 	})
 
 	t.Run("CreateFullSnapshot", func(t *testing.T) {

@@ -305,6 +305,47 @@ func TestPointsClient(t *testing.T) {
 		require.Equal(t, missingID.GetNum(), res[1].GetError().GetPointId().GetNum())
 	})
 
+	t.Run("QuerySparseWithMaxSparseDims", func(t *testing.T) {
+		name := collectionName + "_sparse"
+		err := client.CreateCollection(ctx, &qdrant.CreateCollection{
+			CollectionName: name,
+			SparseVectorsConfig: qdrant.NewSparseVectorsConfig(map[string]*qdrant.SparseVectorParams{
+				"sparse": {},
+			}),
+		})
+		require.NoError(t, err)
+		t.Cleanup(func() {
+			_ = client.DeleteCollection(ctx, name)
+		})
+
+		_, err = client.Upsert(ctx, &qdrant.UpsertPoints{
+			CollectionName: name,
+			Wait:           &wait,
+			Points: []*qdrant.PointStruct{
+				{
+					Id: qdrant.NewIDNum(1),
+					Vectors: qdrant.NewVectorsMap(map[string]*qdrant.Vector{
+						"sparse": qdrant.NewVectorSparse([]uint32{1, 2, 3}, []float32{0.1, 0.2, 0.3}),
+					}),
+				},
+			},
+		})
+		require.NoError(t, err)
+
+		res, err := client.Query(ctx, &qdrant.QueryPoints{
+			CollectionName: name,
+			Query:          qdrant.NewQuerySparse([]uint32{1, 3}, []float32{1, 2}),
+			Using:          qdrant.PtrOf("sparse"),
+			Params: &qdrant.SearchParams{
+				MaxSparseDims: qdrant.PtrOf(uint64(1)),
+			},
+		})
+		require.NoError(t, err)
+		require.Len(t, res, 1)
+		// Only the largest query weight (index 3) is used.
+		require.InDelta(t, 0.6, res[0].GetScore(), 1e-6)
+	})
+
 	t.Run("Facet", func(t *testing.T) {
 		res, err := client.Facet(ctx, &qdrant.FacetCounts{
 			CollectionName: collectionName,

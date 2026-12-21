@@ -127,6 +127,80 @@ func TestCollectionsClient(t *testing.T) {
 		require.Equal(t, qdrant.RescoringStrategy_RescoringByShard, collInfo.GetConfig().GetRescoringStrategy())
 	})
 
+	t.Run("StrictModeRequireTenantFilter", func(t *testing.T) {
+		name := collectionName + "_tenant_filter"
+		err := client.CreateCollection(ctx, &qdrant.CreateCollection{
+			CollectionName: name,
+			VectorsConfig: qdrant.NewVectorsConfig(&qdrant.VectorParams{
+				Size:     vectorSize,
+				Distance: distance,
+			}),
+			StrictModeConfig: &qdrant.StrictModeConfig{
+				Enabled:             qdrant.PtrOf(true),
+				RequireTenantFilter: qdrant.PtrOf(true),
+			},
+		})
+		require.NoError(t, err)
+		t.Cleanup(func() {
+			_ = client.DeleteCollection(ctx, name)
+		})
+
+		collInfo, err := client.GetCollectionInfo(ctx, name)
+		require.NoError(t, err)
+		require.True(t, collInfo.GetConfig().GetStrictModeConfig().GetRequireTenantFilter())
+
+		_, err = client.CreateFieldIndex(ctx, &qdrant.CreateFieldIndexCollection{
+			CollectionName:   name,
+			FieldName:        "tenant",
+			FieldType:        qdrant.FieldType_FieldTypeKeyword.Enum(),
+			FieldIndexParams: qdrant.NewPayloadIndexParamsKeyword(&qdrant.KeywordIndexParams{IsTenant: qdrant.PtrOf(true)}),
+			Wait:             qdrant.PtrOf(true),
+		})
+		require.NoError(t, err)
+
+		query := make([]float32, vectorSize)
+		query[0] = 1
+
+		// No tenant condition: rejected by strict mode.
+		_, err = client.Query(ctx, &qdrant.QueryPoints{
+			CollectionName: name,
+			Query:          qdrant.NewQueryDense(query),
+		})
+		require.Error(t, err)
+
+		_, err = client.Query(ctx, &qdrant.QueryPoints{
+			CollectionName: name,
+			Query:          qdrant.NewQueryDense(query),
+			Filter: &qdrant.Filter{
+				Must: []*qdrant.Condition{qdrant.NewMatch("tenant", "a")},
+			},
+		})
+		require.NoError(t, err)
+	})
+
+	t.Run("CollectionClusterInfoShardHistory", func(t *testing.T) {
+		name := collectionName + "_shard_history"
+		err := client.CreateCollection(ctx, &qdrant.CreateCollection{
+			CollectionName: name,
+			VectorsConfig: qdrant.NewVectorsConfig(&qdrant.VectorParams{
+				Size:     vectorSize,
+				Distance: distance,
+			}),
+		})
+		require.NoError(t, err)
+		t.Cleanup(func() {
+			_ = client.DeleteCollection(ctx, name)
+		})
+
+		info, err := client.GetCollectionClusterInfo(ctx, name)
+		require.NoError(t, err)
+		require.NotEmpty(t, info.GetLocalShards())
+		for _, shard := range info.GetLocalShards() {
+			// The server only reports history in distributed mode, which this container runs in.
+			require.NotNil(t, shard.GetHistory())
+		}
+	})
+
 	t.Run("CreateCollectionWithIdTracker", func(t *testing.T) {
 		name := collectionName + "_id_tracker"
 		err := client.CreateCollection(ctx, &qdrant.CreateCollection{
