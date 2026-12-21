@@ -27,6 +27,15 @@ const (
 	defaultHost                = "localhost"
 	defaultPort                = 6334
 	defaultVersionCheckTimeout = time.Minute
+	// defaultMaxCallMsgSize is the default maximum size for sent and received gRPC messages.
+	// 32 MiB covers bulk Upsert batches (e.g. 1000 points × 1536 dims × 4 bytes ≈ 6 MiB
+	// + protobuf overhead) with headroom for payloads, sparse/multi vectors and large
+	// query/scroll responses. Users can override via Config.GrpcOptions.
+	defaultMaxCallMsgSize = 32 << 20
+	// defaultGrpcBufferSize and defaultGrpcWindowSize tune HTTP/2 flow control for bulk
+	// throughput. The gRPC defaults (32 KiB / 64 KiB) throttle cross-AZ/cloud ingestion.
+	defaultGrpcBufferSize = 1 << 20
+	defaultGrpcWindowSize = 1 << 20
 )
 
 var errNilConfig = errors.New("qdrant: config must not be nil")
@@ -201,6 +210,14 @@ func (c *Config) getRateLimitInterceptor() grpc.DialOption {
 }
 
 // Internal method.
+func (c *Config) getDefaultCallOptions() grpc.DialOption {
+	return grpc.WithDefaultCallOptions(
+		grpc.MaxCallSendMsgSize(defaultMaxCallMsgSize),
+		grpc.MaxCallRecvMsgSize(defaultMaxCallMsgSize),
+	)
+}
+
+// Internal method.
 func getClientKeepAliveParams(keepAliveTime, keepAliveTimeout int) grpc.DialOption {
 	return grpc.WithKeepaliveParams(keepalive.ClientParameters{
 		// Send pings every keepAliveTime (default 10s) if no activity
@@ -210,4 +227,14 @@ func getClientKeepAliveParams(keepAliveTime, keepAliveTimeout int) grpc.DialOpti
 		// Send pings even with no active streams
 		PermitWithoutStream: true,
 	})
+}
+
+// Internal method.
+func getDefaultGrpcBufferOptions() []grpc.DialOption {
+	return []grpc.DialOption{
+		grpc.WithWriteBufferSize(defaultGrpcBufferSize),
+		grpc.WithReadBufferSize(defaultGrpcBufferSize),
+		grpc.WithInitialWindowSize(defaultGrpcWindowSize),
+		grpc.WithInitialConnWindowSize(defaultGrpcWindowSize),
+	}
 }
