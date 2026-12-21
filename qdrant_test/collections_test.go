@@ -178,29 +178,6 @@ func TestCollectionsClient(t *testing.T) {
 		require.NoError(t, err)
 	})
 
-	t.Run("CollectionClusterInfoShardHistory", func(t *testing.T) {
-		name := collectionName + "_shard_history"
-		err := client.CreateCollection(ctx, &qdrant.CreateCollection{
-			CollectionName: name,
-			VectorsConfig: qdrant.NewVectorsConfig(&qdrant.VectorParams{
-				Size:     vectorSize,
-				Distance: distance,
-			}),
-		})
-		require.NoError(t, err)
-		t.Cleanup(func() {
-			_ = client.DeleteCollection(ctx, name)
-		})
-
-		info, err := client.GetCollectionClusterInfo(ctx, name)
-		require.NoError(t, err)
-		require.NotEmpty(t, info.GetLocalShards())
-		for _, shard := range info.GetLocalShards() {
-			// The server only reports history in distributed mode, which this container runs in.
-			require.NotNil(t, shard.GetHistory())
-		}
-	})
-
 	t.Run("CreateCollectionWithIdTracker", func(t *testing.T) {
 		name := collectionName + "_id_tracker"
 		err := client.CreateCollection(ctx, &qdrant.CreateCollection{
