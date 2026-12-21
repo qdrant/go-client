@@ -330,6 +330,10 @@ func (c *Client) Query(ctx context.Context, request *QueryPoints) ([]*ScoredPoin
 // Returns:
 //   - []*BatchResult: A slice of batch results for each query.
 //   - error: An error if the operation fails.
+//
+// With request.OnError set to BatchErrorMode_FailQuery, a query that fails on its own, such as one that
+// references a missing point, gets its error in its *BatchResult and the other queries still run.
+// Check GetError() on each result. Timeouts, unavailable shards and strict mode errors still fail the call.
 func (c *Client) QueryBatch(ctx context.Context, request *QueryBatchPoints) ([]*BatchResult, error) {
 	resp, err := c.GetPointsClient().QueryBatch(ctx, request)
 	if err != nil {

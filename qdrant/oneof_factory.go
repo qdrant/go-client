@@ -483,6 +483,22 @@ func NewWithVectorsInclude(names ...string) *WithVectorsSelector {
 	}
 }
 
+// Creates a *WithPrefetchScoresSelector instance with prefetch scores enabled/disabled.
+// This is an alias for NewWithPrefetchScoresEnable().
+func NewWithPrefetchScores(enable bool) *WithPrefetchScoresSelector {
+	return NewWithPrefetchScoresEnable(enable)
+}
+
+// Creates a *WithPrefetchScoresSelector instance with prefetch scores enabled/disabled.
+// When enabled, each *ScoredPoint in the response carries its result in every prefetch of the request.
+func NewWithPrefetchScoresEnable(enable bool) *WithPrefetchScoresSelector {
+	return &WithPrefetchScoresSelector{
+		SelectorOptions: &WithPrefetchScoresSelector_Enable{
+			Enable: enable,
+		},
+	}
+}
+
 // Creates a *Vectors instance for dense vectors.
 // This is an alias for NewVectorsDense().
 func NewVectors(values ...float32) *Vectors {
@@ -793,6 +809,15 @@ func NewQueryRRF(rrf *Rrf) *Query {
 	return &Query{
 		Variant: &Query_Rrf{
 			Rrf: rrf,
+		},
+	}
+}
+
+// Creates a *Query instance for combining prefetch results with parameterized DBSF (Distribution-Based Score Fusion).
+func NewQueryDBSF(dbsf *Dbsf) *Query {
+	return &Query{
+		Variant: &Query_Dbsf{
+			Dbsf: dbsf,
 		},
 	}
 }

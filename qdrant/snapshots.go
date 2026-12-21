@@ -6,21 +6,20 @@ import (
 
 // Creates a snapshot of a specific collection.
 // Snapshots are read-only copies of the collection data, which can be used for backup and restore purposes.
-// The snapshot is created asynchronously and does not block the collection usage.
+// The collection stays usable while the snapshot is created.
 //
 // Parameters:
 //   - ctx: The context for the request
-//   - collection: The name of the collection to create a snapshot for
+//   - request: The collection to snapshot. By default the call waits until the snapshot is created;
+//     set Wait to false to create it in the background.
 //
 // Returns:
-//   - *SnapshotDescription: Description of the created snapshot
+//   - *SnapshotDescription: Description of the created snapshot. Nil if Wait is false.
 //   - error: Any error encountered during the snapshot creation
-func (c *Client) CreateSnapshot(ctx context.Context, collection string) (*SnapshotDescription, error) {
-	resp, err := c.GetSnapshotsClient().Create(ctx, &CreateSnapshotRequest{
-		CollectionName: collection,
-	})
+func (c *Client) CreateSnapshot(ctx context.Context, request *CreateSnapshotRequest) (*SnapshotDescription, error) {
+	resp, err := c.GetSnapshotsClient().Create(ctx, request)
 	if err != nil {
-		return nil, newQdrantErr(err, "CreateSnapshot")
+		return nil, newQdrantErr(err, "CreateSnapshot", request.GetCollectionName())
 	}
 	return resp.GetSnapshotDescription(), nil
 }
@@ -48,18 +47,15 @@ func (c *Client) ListSnapshots(ctx context.Context, collection string) ([]*Snaps
 //
 // Parameters:
 //   - ctx: The context for the request
-//   - collection: The name of the collection the snapshot belongs to
-//   - snapshot: The name of the snapshot to delete
+//   - request: The collection and the name of the snapshot to delete. By default the call waits
+//     until the snapshot is deleted; set Wait to false to delete it in the background.
 //
 // Returns:
 //   - error: Any error encountered while deleting the snapshot
-func (c *Client) DeleteSnapshot(ctx context.Context, collection string, snapshot string) error {
-	_, err := c.GetSnapshotsClient().Delete(ctx, &DeleteSnapshotRequest{
-		CollectionName: collection,
-		SnapshotName:   snapshot,
-	})
+func (c *Client) DeleteSnapshot(ctx context.Context, request *DeleteSnapshotRequest) error {
+	_, err := c.GetSnapshotsClient().Delete(ctx, request)
 	if err != nil {
-		return newQdrantErr(err, "DeleteSnapshot")
+		return newQdrantErr(err, "DeleteSnapshot", request.GetCollectionName())
 	}
 	return nil
 }
@@ -69,12 +65,17 @@ func (c *Client) DeleteSnapshot(ctx context.Context, collection string, snapshot
 //
 // Parameters:
 //   - ctx: The context for the request
+//   - request: Options of the snapshot. By default the call waits until the snapshot is created;
+//     set Wait to false to create it in the background.
 //
 // Returns:
-//   - *SnapshotDescription: Description of the created full snapshot
+//   - *SnapshotDescription: Description of the created full snapshot. Nil if Wait is false.
 //   - error: Any error encountered during the full snapshot creation
-func (c *Client) CreateFullSnapshot(ctx context.Context) (*SnapshotDescription, error) {
-	resp, err := c.GetSnapshotsClient().CreateFull(ctx, &CreateFullSnapshotRequest{})
+func (c *Client) CreateFullSnapshot(
+	ctx context.Context,
+	request *CreateFullSnapshotRequest,
+) (*SnapshotDescription, error) {
+	resp, err := c.GetSnapshotsClient().CreateFull(ctx, request)
 	if err != nil {
 		return nil, newQdrantErr(err, "CreateFullSnapshot")
 	}
@@ -101,14 +102,13 @@ func (c *Client) ListFullSnapshots(ctx context.Context) ([]*SnapshotDescription,
 //
 // Parameters:
 //   - ctx: The context for the request
-//   - snapshot: The name of the full snapshot to delete
+//   - request: The name of the full snapshot to delete. By default the call waits until the
+//     snapshot is deleted; set Wait to false to delete it in the background.
 //
 // Returns:
 //   - error: Any error encountered while deleting the full snapshot
-func (c *Client) DeleteFullSnapshot(ctx context.Context, snapshot string) error {
-	_, err := c.GetSnapshotsClient().DeleteFull(ctx, &DeleteFullSnapshotRequest{
-		SnapshotName: snapshot,
-	})
+func (c *Client) DeleteFullSnapshot(ctx context.Context, request *DeleteFullSnapshotRequest) error {
+	_, err := c.GetSnapshotsClient().DeleteFull(ctx, request)
 	if err != nil {
 		return newQdrantErr(err, "DeleteFullSnapshot")
 	}

@@ -12,6 +12,7 @@ func (c *Client) Query(ctx context.Context, request *qdrant.QueryPoints) ([]*qdr
 }
 
 // Runs several queries in one request.
+// With request.OnError set to qdrant.BatchErrorMode_FailQuery, check GetError() on each result.
 func (c *Client) QueryBatch(ctx context.Context, request *qdrant.QueryBatchPoints) ([]*qdrant.BatchResult, error) {
 	return c.points.QueryBatch(ctx, request)
 }
