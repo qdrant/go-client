@@ -776,14 +776,17 @@ func (ShardingMethod) EnumDescriptor() ([]byte, []int) {
 type RescoringStrategy int32
 
 const (
-	// Not chosen by the user: the strategy recommended by this Qdrant version, RescoringByShard.
+	// Not chosen by the user: the strategy recommended by this Qdrant version.
+	// RescoringByShard, except that a segment whose original vectors are kept in RAM
+	// (not `memory: cold`) rescores by itself its probabilistic share of
+	// `oversampling * limit`, when the search is sampled over several segments.
 	// Default for new collections; not reported in collection info.
 	RescoringStrategy_RescoringAuto RescoringStrategy = 0
 	// Each segment rescores `oversampling` times its own result count.
 	// Collections created before this setting existed use it.
 	RescoringStrategy_RescoringBySegment RescoringStrategy = 1
-	// `oversampling` applies to the shard: each segment rescores its share of
-	// `oversampling * limit`.
+	// `oversampling` applies to the shard: the shard keeps the best
+	// `oversampling * limit` candidates of all segments by quantized score and rescores only those.
 	RescoringStrategy_RescoringByShard RescoringStrategy = 2
 )
 
