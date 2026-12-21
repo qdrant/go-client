@@ -5,13 +5,18 @@ set -e
 BRANCH=${BRANCH:-"master"}
 PROJECT_ROOT="$(pwd)/$(dirname "$0")/../../"
 
-cd $(mktemp -d)
+# Set QDRANT_DIR to a local qdrant checkout to sync from it instead of cloning BRANCH.
+if [[ -n "${QDRANT_DIR:-}" ]]; then
+    PROTO_DIR="$(cd "$QDRANT_DIR" && pwd)/lib/api/src/grpc/proto"
+else
+    cd $(mktemp -d)
 
-git clone --sparse --branch $BRANCH --filter=blob:none --depth=1 https://github.com/qdrant/qdrant
-cd qdrant
-git sparse-checkout add lib/api/src/grpc/proto
+    git clone --sparse --branch $BRANCH --filter=blob:none --depth=1 https://github.com/qdrant/qdrant
+    cd qdrant
+    git sparse-checkout add lib/api/src/grpc/proto
 
-PROTO_DIR="$(pwd)/lib/api/src/grpc/proto"
+    PROTO_DIR="$(pwd)/lib/api/src/grpc/proto"
+fi
 
 # Ensure current path is project root
 cd $PROJECT_ROOT
