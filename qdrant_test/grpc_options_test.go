@@ -41,7 +41,9 @@ func makeLargeUpsertRequest(points, dims int) *qdrant.UpsertPoints {
 
 func TestBulkProtoSizeWithinDefaultLimit(t *testing.T) {
 	// Canonical bulk shape: 1000 points × 1536 dims × 4 bytes ≈ 6.1 MiB + overhead.
-	// Must fit within the client's default 32 MiB limit (see defaultMaxCallMsgSize).
+	// Must fit within the client's default 32 MiB receive limit (see
+	// defaultMaxCallRecvMsgSize). grpc-go's default receive is 4 MiB, which
+	// is too small for large query/scroll responses with wide payloads.
 	req := makeLargeUpsertRequest(1000, 1536)
 	size := req.ProtoReflect().Type().Descriptor().Name()
 	_ = size
@@ -83,7 +85,7 @@ func TestUserOverrideCanShrinkMaxMessageSize(t *testing.T) {
 		SkipCompatibilityCheck: true,
 		GrpcOptions: []grpc.DialOption{
 			track("user-first"),
-			grpc.WithDefaultCallOptions(grpc.MaxCallSendMsgSize(1 << 20)),
+			grpc.WithDefaultCallOptions(grpc.MaxCallRecvMsgSize(1 << 20)),
 			track("user-last"),
 		},
 	})

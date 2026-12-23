@@ -45,7 +45,6 @@ func NewGrpcClient(config *Config) (*GrpcClient, error) {
 		config.getRateLimitInterceptor(),
 		grpc.WithUserAgent(fmt.Sprintf("go-client/%s", clientVersion)),
 	)
-	grpcOptions = append(grpcOptions, getDefaultGrpcBufferOptions()...)
 	if config.RetryConfig != nil {
 		// Copy it so later changes to the caller's RetryConfig don't affect running requests.
 		retryConfig := *config.RetryConfig
