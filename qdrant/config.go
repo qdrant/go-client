@@ -27,6 +27,8 @@ const (
 	defaultHost                = "localhost"
 	defaultPort                = 6334
 	defaultVersionCheckTimeout = time.Minute
+	// grpc-go defaults to 4 MiB, which large query and scroll responses can exceed.
+	defaultMaxCallRecvMsgSize = 32 << 20
 )
 
 var errNilConfig = errors.New("qdrant: config must not be nil")
