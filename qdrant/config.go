@@ -27,12 +27,7 @@ const (
 	defaultHost                = "localhost"
 	defaultPort                = 6334
 	defaultVersionCheckTimeout = time.Minute
-	// defaultMaxCallRecvMsgSize is the default maximum size for received gRPC messages.
-	// grpc-go defaults to 4 MiB, which is too small for large query/scroll responses
-	// with wide payloads. 32 MiB covers large result batches with headroom for
-	// payloads and sparse/multi vectors. grpc-go has no default send limit
-	// (MaxInt32), so we only raise the receive side. Users can override via
-	// Config.GrpcOptions.
+	// grpc-go defaults to 4 MiB, which large query and scroll responses can exceed.
 	defaultMaxCallRecvMsgSize = 32 << 20
 )
 
@@ -205,13 +200,6 @@ func (c *Config) getRateLimitInterceptor() grpc.DialOption {
 		}
 		return err
 	})
-}
-
-// Internal method.
-func (c *Config) getDefaultCallOptions() grpc.DialOption {
-	return grpc.WithDefaultCallOptions(
-		grpc.MaxCallRecvMsgSize(defaultMaxCallRecvMsgSize),
-	)
 }
 
 // Internal method.

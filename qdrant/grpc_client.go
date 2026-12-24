@@ -40,7 +40,7 @@ func NewGrpcClient(config *Config) (*GrpcClient, error) {
 	var grpcOptions []grpc.DialOption
 	grpcOptions = append(grpcOptions,
 		config.getTransportCreds(),
-		config.getDefaultCallOptions(),
+		grpc.WithDefaultCallOptions(grpc.MaxCallRecvMsgSize(defaultMaxCallRecvMsgSize)),
 		config.getMetadataInterceptor(),
 		config.getRateLimitInterceptor(),
 		grpc.WithUserAgent(fmt.Sprintf("go-client/%s", clientVersion)),
