@@ -83,6 +83,21 @@ func TestRetryAfterPastContextDeadlineReturnsError(t *testing.T) {
 	require.Equal(t, 1, calls)
 }
 
+func TestNegativeRetryAfterDoesNotWrapResourceExhaustedError(t *testing.T) {
+	client, err := qdrant.NewGrpcClient(&qdrant.Config{
+		SkipCompatibilityCheck: true,
+		GrpcOptions:            []grpc.DialOption{rateLimitCalls("-1", func() {})},
+	})
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = client.Close() })
+
+	_, err = client.Qdrant().HealthCheck(context.Background(), &qdrant.HealthCheckRequest{})
+
+	require.Error(t, err)
+	require.Equal(t, codes.ResourceExhausted, status.Code(err))
+	require.NotErrorAs(t, err, new(*qdrant.QdrantResourceExhaustedError))
+}
+
 func TestLargeRetryAfterDoesNotOverflow(t *testing.T) {
 	calls := 0
 	client, err := qdrant.NewGrpcClient(&qdrant.Config{

@@ -189,14 +189,16 @@ func (c *Config) getRateLimitInterceptor() grpc.DialOption {
 		}
 		if values := md.Get(retryAfterHeader); len(values) > 0 {
 			parsed, parseErr := strconv.Atoi(values[0])
-			if parseErr == nil {
+			if parseErr == nil && parsed >= 0 {
 				return &QdrantResourceExhaustedError{
 					Reason:      st.Message(),
 					RetryAfterS: parsed,
 					err:         err,
 				}
 			}
-			return errors.Join(fmt.Errorf("parse retry-after header %q: %w", values[0], parseErr), err)
+			if parseErr != nil {
+				return errors.Join(fmt.Errorf("parse retry-after header %q: %w", values[0], parseErr), err)
+			}
 		}
 		return err
 	})
